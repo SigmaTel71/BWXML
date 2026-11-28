@@ -46,10 +46,19 @@ if (BUILD_BWXML_TOOL)
       set(Boost_USE_STATIC_RUNTIME ON)
     endif()
 
-    find_package(Boost CONFIG COMPONENTS program_options thread REQUIRED)
-    include_directories(${Boost_INCLUDE_DIRS})
+    set(ARGS_BUILD_EXAMPLE OFF CACHE BOOL "")
+    set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "")
+    set(BUILD_GMOCK OFF CACHE BOOL "")
+    FetchContent_Declare(args
+        GIT_REPOSITORY https://github.com/Taywee/args/
+        GIT_TAG 6.6.1
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(args)
 
-    add_executable(bwxml "src/bwxml-cli/main.cpp")
+    find_package(Boost CONFIG COMPONENTS thread REQUIRED)
+    include_directories(${Boost_INCLUDE_DIRS} ${args_SOURCE_DIR})
+
+    add_executable(bwxml "src/bwxml-cli/main.cpp" "src/bwxml-cli/args.cpp")
     target_include_directories(bwxml PRIVATE "src/bwxml-lib")
     target_link_libraries(bwxml ${Boost_LIBRARIES} libbwxml)
 
@@ -83,7 +92,7 @@ endif()
 
 set(CPACK_PACKAGE_NAME "bwxml")
 set(CPACK_PACKAGE_VERSION_MAJOR 1)
-set(CPACK_PACKAGE_VERSION_MINOR 1)
+set(CPACK_PACKAGE_VERSION_MINOR 2)
 set(CPACK_PACKAGE_VERSION_PATCH 0)
 set(CPACK_PACKAGE_VERSION ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}) 
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A tool for packing and unpacking BigWorld compressed data sections from/to plain XML")

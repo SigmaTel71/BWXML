@@ -14,16 +14,13 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+#include "args.h"
 #include "BWReader.h"
 #include "BWWriter.h"
 
 #include <filesystem>
 
 #include <boost/thread.hpp>
-#include <boost/program_options/parsers.hpp>
-#include <boost/program_options/variables_map.hpp>
-namespace bpo = boost::program_options;
-
 #include <vector>
 #include <algorithm>
 
@@ -62,66 +59,28 @@ std::string FindCommonPrefix(const std::vector<std::filesystem::path>& paths)
 
 int main(int argc, char* argv[])
 {
-	std::cout << "BWXML v1.1.0 by hedger" << std::endl;
+	std::cout << "BWXML v1.2.0\n"
+	"(c) Copyright 2012-2014 hedger\n"
+	"(c) Copyright 2014-2017 Mikhail Paulyshka\n"
+	"(c) Copyright 2026 Vitaly Orekhov\n"
+	<< std::endl;
 
-	bpo::options_description desc("Allowed options");
-	desc.add_options()
-		("help", "produce help message")
-		("pack", "pack files instead of unpacking")
-#ifndef _DEBUG
-		("verbose", "print information about each file")
-#endif
-		("selftest", "perform reversed operation on produced files")
-		("threads", bpo::value<int>()->default_value(boost::thread::hardware_concurrency() + 1), "sets the size of a worker pool. Default = n_cpu_cores + 1")
-		//("key", bpo::value<int>(&encryptionKey)->default_value(10), "encryption key")
-		("input", bpo::value< std::vector<std::string> >(), "input files/directories")
-		("output", bpo::value< std::string >()->default_value("decrypted/"), "directory to output files")
-		;
+	CLIOptions options = SetCommandLineArgs(argc, argv);
 
-	bpo::positional_options_description po;
-	po.add("input", -1);
-
-	bpo::variables_map vm;
-	try
-	{
-		bpo::store(bpo::command_line_parser(argc, argv).
-			options(desc).positional(po).run(), vm);
-		bpo::notify(vm);
-	}
-	catch (const std::exception&)
-	{
-		// ignoring arg parsing errors
-	}
-
-	if (vm.count("help") || vm["input"].empty()) {
-		std::cout << "Usage: " << argv[0] << " [options] list_of_files_or_directories\n";
-		std::cout << desc;
-		return 0;
-	}
-
-	bool doPack = (vm.count("pack") != 0);
-#ifndef _DEBUG
-	bool verbose = (vm.count("verbose") != 0);
-#else
-	bool verbose = true;
-#endif
-	bool selfTest = (vm.count("selftest") != 0);
-
-	auto inputPaths = vm["input"].as< std::vector<std::string> >();
 	std::string srcfile = ""; 
 
-	std::string destdir = vm["output"].as<std::string>();
+	std::string destdir = options.output;
 	destdir.append("/");
 
 	std::vector<std::filesystem::path>	paths, valid_paths;
 	std::cout << "Collecting files... " ;
 	try
 	{
-		for (auto it=inputPaths.begin(); it != inputPaths.end(); ++it)
+		for (const auto& path: options.input)
 		{
-			std::filesystem::path current = std::filesystem::path(*it);
+			std::filesystem::path current = std::filesystem::path(path);
 			if (!exists(current))
-				std::cout << "Path '" << *it << "' is not found or not accessible, skipping" << std::endl;
+				std::cout << "Path '" << path << "' is not found or not accessible, skipping" << std::endl;
 			if (is_directory(current))
 				std::copy(
 					std::filesystem::recursive_directory_iterator(current, std::filesystem::directory_options::follow_directory_symlink),
@@ -149,15 +108,14 @@ int main(int argc, char* argv[])
 		if (commonPrefix.empty())
 			commonPrefix = std::filesystem::path(valid_paths[0]).parent_path().string();
 
-		int nThreads = vm["threads"].as<int>();
-		std::cout << "Starting a pool with " << nThreads << " workers" << std::endl;
+		std::cout << "Starting a pool with " << options.threads << " workers" << std::endl;
 
 		auto workerThread = [&](int num)
 		{
-			for (size_t i=num; i < valid_paths.size(); i += nThreads)
+			for (size_t i=num; i < valid_paths.size(); i += options.threads)
 			{
 				std::string rel_path = valid_paths.at(i).string().substr(commonPrefix.length());
-				if (verbose)
+				if (options.verbose)
 					std::cout << rel_path << " : ";
 				std::string target_path = destdir + rel_path;
 
@@ -168,25 +126,25 @@ int main(int argc, char* argv[])
 
 				try
 				{
-					convert(valid_paths.at(i).string(), target_path, doPack);
-					if (selfTest)
-						convert(target_path, target_path+".test", !doPack);
+					convert(valid_paths.at(i).string(), target_path, options.doPack);
+					if (options.selfTest)
+						convert(target_path, target_path+".test", !options.doPack);
 					std::cout << "+";
 				}
 				catch (const std::exception& e)
 				{
-					if (verbose)
+					if (options.verbose)
 						std::cout << "ERROR: " << e.what();
 					else
 						std::cout << "!";
 				}
-				if (verbose)
+				if (options.verbose)
 					std::cerr << std::endl;
 			}
 		};
 
 		boost::thread_group pool;
-		for (int i=0; i<nThreads; ++i)
+		for (int i = 0; i < options.threads; ++i)
 			pool.create_thread(boost::bind<void>(workerThread, i));
 
 		pool.join_all();
