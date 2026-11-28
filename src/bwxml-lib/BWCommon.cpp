@@ -19,12 +19,14 @@ limitations under the License.
 #include "DataStream.h"
 #include "Base64.h"
 
+#include <limits>
 #include <vector>
 #include <sstream>
 #include <algorithm>
 
 namespace BWPack
 {
+	using namespace std::string_literals;
 	using namespace BigWorld;
 	using namespace IO;
 
@@ -61,6 +63,7 @@ namespace BWPack
 	{
 		std::stringstream _ret;
 		StreamBufWriter ret(_ret.rdbuf());
+
 		if (boolVal)
 			ret.put<uint8_t>(1);
 		return _ret.str();
@@ -70,14 +73,11 @@ namespace BWPack
 	rawDataBlock PackBuffer(const std::string& strVal)
 	{
 		if (strVal.empty())
-		{
 			return rawDataBlock(BW_String, "");
-		}
 
 		// contains a dot, maybe that's a float/floats?
 		// but values with 'f' in the end are strings!
-		if ((strVal.find('.') != std::string::npos)  
-			&& (strVal.find('f') == std::string::npos))
+		if ((strVal.find('.') != std::string::npos) && (strVal.find('f') == std::string::npos))
 		{
 			std::vector<float> values;
 			float tmp;
@@ -98,28 +98,23 @@ namespace BWPack
 			}
 		}
 
-		{
-			std::stringstream ss;
-			ss << strVal;
-			uint64_t i;
-			ss >> i;
-			if (!ss.fail() && ss.eof())
-				return rawDataBlock(BW_Int, serializeI(i));
-		}
+		std::stringstream ss;
+		ss << strVal;
+		uint64_t i;
+		ss >> i;
+		if (!ss.fail() && ss.eof())
+			return rawDataBlock(BW_Int, serializeI(i));
 
-		{
-			if (!strVal.compare("true"))
-				return rawDataBlock(BW_Bool, serializeB(true));
-			else if (!strVal.compare("false"))
-				return rawDataBlock(BW_Bool, serializeB(false));
-		}
+		if (strVal == "true"s)
+			return rawDataBlock(BW_Bool, serializeB(true));
+		else if (strVal == "false"s)
+			return rawDataBlock(BW_Bool, serializeB(false));
 
 		//check if we can B64 this
-		if (B64::Is(const_cast<std::string&>(strVal)))
-		{
-			return rawDataBlock(BW_Blob, B64::Decode(const_cast<std::string&>(strVal)));
-		}
+		if (B64::Is(strVal))
+			return rawDataBlock(BW_Blob, B64::Decode(strVal));
 
 		// fallback
 		return rawDataBlock(BW_String, strVal);
-	}}
+	}
+}

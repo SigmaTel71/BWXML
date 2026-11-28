@@ -18,7 +18,6 @@ limitations under the License.
 
 #include "BW.hpp"
 #include <string>
-#include <cstdint>
 
 namespace BWPack
 {

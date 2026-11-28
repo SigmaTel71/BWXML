@@ -16,9 +16,7 @@ limitations under the License.
 
 #include "DataStream.h"
 
-#include <vector>
-#include <iterator>
-#include <stdexcept>
+#include <limits>
 
 namespace BWPack
 {
@@ -64,6 +62,5 @@ namespace BWPack
 			if (nullTerminate)
 				mOutput << '\0';
 		}
-
 	}
 }

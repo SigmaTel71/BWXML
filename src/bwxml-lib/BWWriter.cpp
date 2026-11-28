@@ -18,6 +18,7 @@ limitations under the License.
 
 #include <algorithm>
 #include <array>
+#include <limits>
 
 namespace BWPack
 {
@@ -43,14 +44,8 @@ namespace BWPack
 		if (node.type() == pugi::node_element && node.parent() != node.root())
 			mStrings.push_back(node.name());
 
-		for (auto& subNode : node)
-		{
-			if (subNode.type() == pugi::node_element)
-				mStrings.push_back(subNode.name());
-
-			for (const auto& child : subNode.children())
-				treeWalker(child);
-		}
+		for (const auto& subNode : node.children())
+			treeWalker(subNode);
 	}
 
 	void BWXMLWriter::collectStrings()
@@ -58,8 +53,7 @@ namespace BWPack
 		mStrings.clear();
 		treeWalker(mTree.first_child());
 		std::sort(mStrings.begin(), mStrings.end());
-		mStrings.erase(std::unique(mStrings.begin(), mStrings.end()),
-			mStrings.end());
+		mStrings.erase(std::unique(mStrings.begin(), mStrings.end()), mStrings.end());
 
 		static std::array<std::string, 4> namesToClear = { "row0", "row1", "row2", "row3" };
 
@@ -76,6 +70,7 @@ namespace BWPack
 		auto pos = std::find(mStrings.begin(), mStrings.end(), str);
 		if (pos == mStrings.end())
 			throw std::runtime_error("String key not found!");
+		
 		size_t strIdx = std::distance(mStrings.begin(), pos);
 		if (strIdx > std::numeric_limits<uint16_t>::max())
 			throw std::runtime_error("String table overflow!");
@@ -87,16 +82,18 @@ namespace BWPack
 	rawDataBlock BWXMLWriter::serializeNode(const pugi::xml_node& node_value, bool simple) const
 	{
 		size_t nodeValSize = std::distance(node_value.children().begin(), node_value.children().end());
+
 		if (nodeValSize == BW_MATRIX_NROWS) // maybe that's a matrix?..
 		{
 			std::vector<pugi::xml_node> rows;
-			for (int i=0; i<BW_MATRIX_NROWS; ++i)
+			for (int i = 0; i < BW_MATRIX_NROWS; ++i)
 			{
 				auto row = node_value.child("row" + std::to_string(i));
 				if (!row) // bad luck.
 					break;
 				rows.emplace_back(row);
 			}
+
 			if (rows.size() == BW_MATRIX_NROWS) // we've found all 4 required rows
 			{
 				std::stringstream buffer;
@@ -115,12 +112,12 @@ namespace BWPack
 		});
 
 		auto serializeString = [&](const pugi::xml_node& node)
-			{
-				if (forceStringSerialization)
-					return rawDataBlock(BW_String, node.child_value());
+		{
+			if (forceStringSerialization)
+				return rawDataBlock(BW_String, node.child_value());
 
-				return PackBuffer(node.child_value());
-			};
+			return PackBuffer(node.child_value());
+		};
 
 		if (!simple && nodeValSize) // has sub-nodes
 		{
@@ -134,7 +131,7 @@ namespace BWPack
 		return serializeString(node_value);
 	}
 
-	BigWorld::DataDescriptor BWXMLWriter::BuildDescriptor(rawDataBlock block, uint32_t prevOffset) const
+	DataDescriptor BWXMLWriter::BuildDescriptor(rawDataBlock block, uint32_t prevOffset) const
 	{
 		if (block.data.length() > std::numeric_limits<uint32_t>::max())
 			throw std::runtime_error("Data block is too large");
@@ -201,20 +198,18 @@ namespace BWPack
 		ret.put<DataDescriptor>(ownDescriptor);
 
 		uint32_t currentOffset = ownDescriptor.offset();
-		for (auto it=childData.begin(); it!=childData.end(); ++it)
+		for (const auto& child : childData)
 		{
 			DataNode bwNode;
-			bwNode.nameIdx = it->stringId;
-			bwNode.data = BuildDescriptor(it->data, currentOffset);
+			bwNode.nameIdx = child.stringId;
+			bwNode.data = BuildDescriptor(child.data, currentOffset);
 			ret.put<DataNode>(bwNode);
 			currentOffset = bwNode.data.offset();
 		}
 
 		ret.putString(ownData.data, false);
-		for (auto it=childData.begin(); it!=childData.end(); ++it)
-		{
-			ret.putString(it->data.data, false);
-		}
+		for (const auto& child : childData)
+			ret.putString(child.data.data, false);
 
 		return _ret.str();
 	}

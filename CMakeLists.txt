@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.17.2)
-project(BWXML)
+cmake_minimum_required(VERSION 3.28)
+project(BWXML VERSION 1.2.0)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER "CMake Tasks")
 
@@ -10,75 +10,56 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 set(BUILD_SHARED_LIBS OFF)
 
-find_package(pugixml CONFIG REQUIRED)
+include(FetchContent)
 
-set(TOBIASLOCKER_BASE64_INCLUDE "${TOBIASLOCKER_BASE64_DIR}/include")
-if (NOT EXISTS "${TOBIASLOCKER_BASE64_INCLUDE}/base64.hpp")
-    message(ERROR "Tobias Locker's Base64 header not found")
-endif()
+set(CMAKE_FOLDER "Third-Party")
+set(PUGIXML_INSTALL OFF)
+FetchContent_Declare(pugixml SYSTEM EXCLUDE_FROM_ALL
+    GIT_REPOSITORY https://github.com/zeux/pugixml
+    GIT_TAG v1.16
+    GIT_SHALLOW TRUE
+    FIND_PACKAGE_ARGS NAMES pugixml CONFIG)
 
-# Library
-set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
-                       "src/bwxml-lib/BWCommon.cpp"
-                       "src/bwxml-lib/BWReader.cpp"
-                       "src/bwxml-lib/BWWriter.cpp"
-                       "src/bwxml-lib/DataStream.cpp")
-add_library(libbwxml ${BWXML_LIB_SOURCES})
-set_target_properties(libbwxml PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
-target_include_directories(libbwxml PRIVATE ${TOBIASLOCKER_BASE64_INCLUDE})
-target_link_libraries(libbwxml pugixml::pugixml)
+set(BASE64_ENABLE_TESTING OFF)
+FetchContent_Declare(TLbase64 SYSTEM EXCLUDE_FROM_ALL
+    GIT_REPOSITORY https://github.com/tobiaslocker/base64
+    GIT_TAG 8d96a2a737ac1396304b1de289beb3a5ea0cb752
+    GIT_SHALLOW TRUE)
+
+FetchContent_MakeAvailable(pugixml TLbase64)
+unset(CMAKE_FOLDER)
+
+add_subdirectory(src/bwxml-lib)
 
 # CLI
 option(BUILD_BWXML_TOOL "Build CLI BWXML tool" OFF)
 if (BUILD_BWXML_TOOL)
-    if (NOT VCPKG_TOOLCHAIN)
-      set(Boost_USE_STATIC_LIBS ON)
-      set(Boost_USE_STATIC_RUNTIME ON)
-    endif()
+    set(ARGS_BUILD_EXAMPLE OFF CACHE BOOL "")
+    set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "")
+    set(BUILD_GMOCK OFF CACHE BOOL "")
+    FetchContent_Declare(args SYSTEM EXCLUDE_FROM_ALL
+        GIT_REPOSITORY https://github.com/Taywee/args/
+        GIT_TAG 6.6.1
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(args)
 
-    find_package(Boost CONFIG COMPONENTS program_options thread REQUIRED)
-    include_directories(${Boost_INCLUDE_DIRS})
-
-    add_executable(bwxml "src/bwxml-cli/main.cpp")
-    target_include_directories(bwxml PRIVATE "src/bwxml-lib")
-    target_link_libraries(bwxml ${Boost_LIBRARIES} libbwxml)
-
-    install(TARGETS bwxml RUNTIME DESTINATION bin)
+    add_subdirectory(src/bwxml-cli)
 endif()
 
-#Python
-option(BUILD_PYTHON_MODULE "Build python module" ON)
+# Python
+option(BUILD_PYTHON_MODULE "Build Python module" ON)
 if(BUILD_PYTHON_MODULE)
-    find_package(Python COMPONENTS Interpreter Development REQUIRED)
+    find_package(Python 2.6.4 COMPONENTS Interpreter Development.Module QUIET)
+    if (NOT Python_FOUND)
+        find_package(Python 3 COMPONENTS Interpreter Development.Module REQUIRED)
+    endif()
     
-    add_library(bwxml-pyd SHARED "src/bwxml-python/pythonModule.cpp")
-
-    target_include_directories(bwxml-pyd PRIVATE ${Python_INCLUDE_DIRS} "src/bwxml-lib")
-    target_link_libraries(bwxml-pyd libbwxml ${Python_LIBRARIES})
-
-    set_target_properties(bwxml-pyd PROPERTIES OUTPUT_NAME "bwxml" SUFFIX ".pyd")
+    add_subdirectory(src/bwxml-python)
 endif()
 
-# Installation
-install(TARGETS libbwxml ARCHIVE DESTINATION lib)
-
-#
 # CPack
-#
-if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-  set(CPACK_PACKAGE_ARCHITECTURE amd64)
-else()
-  set(CPACK_PACKAGE_ARCHITECTURE i686)
-endif()
-
-set(CPACK_PACKAGE_NAME "bwxml")
-set(CPACK_PACKAGE_VERSION_MAJOR 1)
-set(CPACK_PACKAGE_VERSION_MINOR 1)
-set(CPACK_PACKAGE_VERSION_PATCH 0)
-set(CPACK_PACKAGE_VERSION ${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}) 
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A tool for packing and unpacking BigWorld compressed data sections from/to plain XML")
-set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}-${CPACK_PACKAGE_VERSION}-${CPACK_PACKAGE_ARCHITECTURE})
+set(CPACK_PACKAGE_DESCRIPTION "A tool for packing and unpacking BigWorld compressed data sections from/to plain XML")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
 set(CPACK_PACKAGE_CONTACT "Vitaly Orekhov <vkvo2000@vivaldi.net>")
 
 include(CPack)
-
