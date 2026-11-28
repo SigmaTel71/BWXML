@@ -3,7 +3,6 @@ project(BWXML)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
@@ -25,6 +24,7 @@ set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
                        "src/bwxml-lib/BWWriter.cpp"
                        "src/bwxml-lib/DataStream.cpp")
 add_library(libbwxml ${BWXML_LIB_SOURCES})
+set_target_properties(libbwxml PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_link_libraries(libbwxml ${Boost_LIBRARIES})
 
 # CLI
