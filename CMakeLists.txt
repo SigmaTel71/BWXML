@@ -10,12 +10,22 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 set(BUILD_SHARED_LIBS OFF)
 
-find_package(pugixml CONFIG REQUIRED)
+include(FetchContent)
 
-set(TOBIASLOCKER_BASE64_INCLUDE "${TOBIASLOCKER_BASE64_DIR}/include")
-if (NOT EXISTS "${TOBIASLOCKER_BASE64_INCLUDE}/base64.hpp")
-    message(ERROR "Tobias Locker's Base64 header not found")
-endif()
+set(PUGIXML_INSTALL OFF)
+FetchContent_Declare(pugixml
+    GIT_REPOSITORY https://github.com/zeux/pugixml
+    GIT_TAG v1.16
+    GIT_SHALLOW TRUE
+    FIND_PACKAGE_ARGS NAMES pugixml CONFIG)
+
+set(BASE64_ENABLE_TESTING OFF)
+FetchContent_Declare(TLbase64
+    GIT_REPOSITORY https://github.com/tobiaslocker/base64
+    GIT_TAG 8d96a2a737ac1396304b1de289beb3a5ea0cb752
+    GIT_SHALLOW TRUE)
+
+FetchContent_MakeAvailable(pugixml TLbase64)
 
 # Library
 set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
@@ -25,7 +35,7 @@ set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
                        "src/bwxml-lib/DataStream.cpp")
 add_library(libbwxml ${BWXML_LIB_SOURCES})
 set_target_properties(libbwxml PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
-target_include_directories(libbwxml PRIVATE ${TOBIASLOCKER_BASE64_INCLUDE})
+target_include_directories(libbwxml PRIVATE "${tlbase64_SOURCE_DIR}/include")
 target_link_libraries(libbwxml pugixml::pugixml)
 
 # CLI
