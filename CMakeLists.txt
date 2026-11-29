@@ -12,6 +12,7 @@ set(BUILD_SHARED_LIBS OFF)
 
 include(FetchContent)
 
+set(CMAKE_FOLDER "Third-Party")
 set(PUGIXML_INSTALL OFF)
 FetchContent_Declare(pugixml
     GIT_REPOSITORY https://github.com/zeux/pugixml
@@ -26,6 +27,7 @@ FetchContent_Declare(TLbase64
     GIT_SHALLOW TRUE)
 
 FetchContent_MakeAvailable(pugixml TLbase64)
+unset(CMAKE_FOLDER)
 
 # Library
 set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
