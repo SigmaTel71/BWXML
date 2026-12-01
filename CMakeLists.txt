@@ -29,16 +29,7 @@ FetchContent_Declare(TLbase64
 FetchContent_MakeAvailable(pugixml TLbase64)
 unset(CMAKE_FOLDER)
 
-# Library
-set (BWXML_LIB_SOURCES "src/bwxml-lib/Base64.cpp"
-                       "src/bwxml-lib/BWCommon.cpp"
-                       "src/bwxml-lib/BWReader.cpp"
-                       "src/bwxml-lib/BWWriter.cpp"
-                       "src/bwxml-lib/DataStream.cpp")
-add_library(libbwxml ${BWXML_LIB_SOURCES})
-set_target_properties(libbwxml PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
-target_include_directories(libbwxml PRIVATE "${tlbase64_SOURCE_DIR}/include")
-target_link_libraries(libbwxml pugixml::pugixml)
+add_subdirectory(src/bwxml-lib)
 
 # CLI
 option(BUILD_BWXML_TOOL "Build CLI BWXML tool" OFF)
@@ -58,13 +49,8 @@ if (BUILD_BWXML_TOOL)
     FetchContent_MakeAvailable(args)
 
     find_package(Boost CONFIG COMPONENTS thread REQUIRED)
-    include_directories(${Boost_INCLUDE_DIRS} ${args_SOURCE_DIR})
 
-    add_executable(bwxml "src/bwxml-cli/main.cpp" "src/bwxml-cli/args.cpp")
-    target_include_directories(bwxml PRIVATE "src/bwxml-lib")
-    target_link_libraries(bwxml ${Boost_LIBRARIES} libbwxml)
-
-    install(TARGETS bwxml RUNTIME DESTINATION bin)
+    add_subdirectory(src/bwxml-cli)
 endif()
 
 #Python
@@ -72,16 +58,8 @@ option(BUILD_PYTHON_MODULE "Build python module" ON)
 if(BUILD_PYTHON_MODULE)
     find_package(Python 2.6.4 COMPONENTS Interpreter Development REQUIRED)
     
-    add_library(bwxml-pyd SHARED "src/bwxml-python/pythonModule.cpp")
-
-    target_include_directories(bwxml-pyd PRIVATE ${Python_INCLUDE_DIRS} "src/bwxml-lib")
-    target_link_libraries(bwxml-pyd libbwxml ${Python_LIBRARIES})
-
-    set_target_properties(bwxml-pyd PROPERTIES OUTPUT_NAME "bwxml" SUFFIX ".pyd")
+    add_subdirectory(src/bwxml-python)
 endif()
-
-# Installation
-install(TARGETS libbwxml ARCHIVE DESTINATION lib)
 
 #
 # CPack
