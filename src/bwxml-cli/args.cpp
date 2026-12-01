@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-#include <boost/thread.hpp>
+#include <thread>
 #include "args.h"
 
 CLIOptions SetCommandLineArgs(int argc, char* argv[])
@@ -50,9 +50,9 @@ CLIOptions SetCommandLineArgs(int argc, char* argv[])
 					  { 's', "selftest" },
 					  Options::Single);
 	
-	ValueFlag<uint32_t> threadsFlag(parser, "THREADS", "Sets the size of a worker pool (CPU cores count + 1).",
+	ValueFlag<uint32_t> threadsFlag(parser, "THREADS", "Sets the size of a worker pool (CPU cores count).",
 									{ 'j', "threads" },
-									boost::thread::hardware_concurrency() + 1, Options::Single);
+									std::jthread::hardware_concurrency(), Options::Single);
 
 //	ValueFlag<int> encryptionKeyFlag(parser, "ENCRYPTIONKEY", "Encryption key",
 //									 { 'k', "key"},

@@ -34,11 +34,6 @@ add_subdirectory(src/bwxml-lib)
 # CLI
 option(BUILD_BWXML_TOOL "Build CLI BWXML tool" OFF)
 if (BUILD_BWXML_TOOL)
-    if (NOT VCPKG_TOOLCHAIN)
-      set(Boost_USE_STATIC_LIBS ON)
-      set(Boost_USE_STATIC_RUNTIME ON)
-    endif()
-
     set(ARGS_BUILD_EXAMPLE OFF CACHE BOOL "")
     set(ARGS_BUILD_UNITTESTS OFF CACHE BOOL "")
     set(BUILD_GMOCK OFF CACHE BOOL "")
@@ -47,8 +42,6 @@ if (BUILD_BWXML_TOOL)
         GIT_TAG 6.6.1
         GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(args)
-
-    find_package(Boost CONFIG COMPONENTS thread REQUIRED)
 
     add_subdirectory(src/bwxml-cli)
 endif()

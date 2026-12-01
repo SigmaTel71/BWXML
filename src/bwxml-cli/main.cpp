@@ -1,5 +1,6 @@
 /*
 Copyright 2013-2014 hedger
+Copyright 2026 Vitaly Orekhov
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -19,8 +20,7 @@ limitations under the License.
 #include "BWWriter.h"
 
 #include <filesystem>
-
-#include <boost/thread.hpp>
+#include <thread>
 #include <vector>
 #include <algorithm>
 
@@ -143,11 +143,11 @@ int main(int argc, char* argv[])
 			}
 		};
 
-		boost::thread_group pool;
+		std::vector<std::jthread> pool;
 		for (int i = 0; i < options.threads; ++i)
-			pool.create_thread(boost::bind<void>(workerThread, i));
+			pool.emplace_back(workerThread, i);
 
-		pool.join_all();
+		pool.clear();
 	}
 
 	catch (const std::exception& e)
