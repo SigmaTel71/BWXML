@@ -20,17 +20,17 @@ limitations under the License.
 
 namespace B64
 {
-	std::string Encode(std::string& src)
+	std::string Encode(const std::string& src)
 	{
 		return base64::to_base64(src);
 	}
 
-	std::string Decode(std::string& src)
+	std::string Decode(const std::string& src)
 	{
 		return base64::from_base64(src);
 	}
 
-	bool Is(std::string& src)
+	bool Is(const std::string& src)
 	{
 		try
 		{

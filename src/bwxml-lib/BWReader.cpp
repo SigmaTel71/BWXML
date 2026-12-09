@@ -57,7 +57,7 @@ namespace BWPack
 		//std::cout << "Collected " << mStrings.size() << " strings." << std::endl;
 	};
 
-	void BWXMLReader::readData(BigWorld::DataDescriptor descr, pugi::xml_node& current_node, uint32_t prev_offset)
+	void BWXMLReader::readData(BigWorld::DataDescriptor descr, pugi::xml_node current_node, uint32_t prev_offset)
 	{
 		current_node.remove_children();
 		uint32_t startPos = prev_offset, endPos = descr.offset();
@@ -150,7 +150,7 @@ namespace BWPack
 		}
 	}
 
-	void BWXMLReader::ReadSection(pugi::xml_node& parent_node)
+	void BWXMLReader::ReadSection(pugi::xml_node parent_node)
 	{
 		int nChildren = mStream.get<uint16_t>();
 

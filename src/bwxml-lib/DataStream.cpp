@@ -16,9 +16,7 @@ limitations under the License.
 
 #include "DataStream.h"
 
-#include <vector>
-#include <iterator>
-#include <stdexcept>
+#include <limits>
 
 namespace BWPack
 {

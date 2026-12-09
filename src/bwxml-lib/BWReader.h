@@ -38,7 +38,7 @@ namespace BWPack
 		pugi::xml_document doc;
 
 		void ReadStringTable();
-		void readData(BigWorld::DataDescriptor descr, pugi::xml_node& current_node, uint32_t prev_offset);
-		void ReadSection(pugi::xml_node& parent_node);
+		void readData(BigWorld::DataDescriptor descr, pugi::xml_node current_node, uint32_t prev_offset);
+		void ReadSection(pugi::xml_node parent_node);
 	};
 }
