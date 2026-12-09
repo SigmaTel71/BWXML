@@ -62,6 +62,5 @@ namespace BWPack
 			if (nullTerminate)
 				mOutput << '\0';
 		}
-
 	}
 }

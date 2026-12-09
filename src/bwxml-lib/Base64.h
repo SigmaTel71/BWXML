@@ -20,7 +20,7 @@ limitations under the License.
 
 namespace B64
 {
-  std::string Encode(const std::string& src);
-  std::string Decode(const std::string& src);
-  bool Is(const std::string& src);
+	std::string Encode(const std::string& src);
+	std::string Decode(const std::string& src);
+	bool Is(const std::string& src);
 }
