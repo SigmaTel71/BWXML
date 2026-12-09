@@ -35,10 +35,12 @@ void convert(std::string src, std::string dest, bool doPack)
 
 std::string FindCommonPrefix(const std::vector<std::filesystem::path>& paths)
 {
-	std::string s1, s2;
 	if (paths.size() < 2)
 		return "";
+
 	auto lenCmp = [](const std::filesystem::path& p1, const std::filesystem::path& p2){return p1.string().length() < p2.string().length(); };
+
+	std::string s1, s2;
 	s1 = (*std::min_element(paths.begin(), paths.end(), lenCmp)).string();
 	s2 = (*std::max_element(paths.begin(), paths.end(), lenCmp)).string();
 
@@ -67,8 +69,6 @@ int main(int argc, char* argv[])
 
 	CLIOptions options = SetCommandLineArgs(argc, argv);
 
-	std::string srcfile = ""; 
-
 	std::string destdir = options.output;
 	destdir.append("/");
 
@@ -92,8 +92,9 @@ int main(int argc, char* argv[])
 
 		std::cout << "filtering... ";
 
-		std::copy_if(paths.begin(), paths.end(), std::back_inserter(valid_paths),
-			[](const std::filesystem::path& p){return is_regular_file(p);});
+		std::copy_if(paths.begin(), paths.end(), std::back_inserter(valid_paths), [](const std::filesystem::path& p) {
+			return is_regular_file(p);
+		});
 
 		std::cout << "done. \nFound " << valid_paths.size() << " file(s), processing to " << destdir << std::endl;
 
@@ -112,7 +113,7 @@ int main(int argc, char* argv[])
 
 		auto workerThread = [&](int num)
 		{
-			for (size_t i=num; i < valid_paths.size(); i += options.threads)
+			for (size_t i = num; i < valid_paths.size(); i += options.threads)
 			{
 				std::string rel_path = valid_paths.at(i).string().substr(commonPrefix.length());
 				if (options.verbose)

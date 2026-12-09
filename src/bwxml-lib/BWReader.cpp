@@ -41,7 +41,7 @@ namespace BWPack
 
 		mTree = doc.append_child("root");
 		ReadSection(mTree);
-	};
+	}
 
 	void BWXMLReader::saveTo(const std::string& destname) const
 	{
@@ -50,12 +50,10 @@ namespace BWPack
 
 	void BWXMLReader::ReadStringTable()
 	{
-		for (std::string tmp = mStream.getNullTerminatedString(); 
-			!tmp.empty(); 
-			tmp = mStream.getNullTerminatedString())
+		for (std::string tmp = mStream.getNullTerminatedString(); !tmp.empty(); tmp = mStream.getNullTerminatedString())
 			mStrings.push_back(tmp);
 		//std::cout << "Collected " << mStrings.size() << " strings." << std::endl;
-	};
+	}
 
 	void BWXMLReader::readData(BigWorld::DataDescriptor descr, pugi::xml_node current_node, uint32_t prev_offset)
 	{
@@ -104,29 +102,33 @@ namespace BWPack
 
 		case BW_Float:
 			assert(var_size % sizeof(float) == 0);
+
 			contentBuffer << std::fixed << std::setfill('\t');
 			if (var_size / sizeof(float) == BW_MATRIX_SIZE) // we've got a matrix!
 			{
-				for (size_t i=0; i<BW_MATRIX_NROWS; ++i)
+				for (size_t i = 0; i < BW_MATRIX_NROWS; ++i)
 				{
-					for (size_t j=0; j<BW_MATRIX_NCOLS; ++j)
+					for (size_t j = 0; j < BW_MATRIX_NCOLS; ++j)
 					{
 						if (!contentBuffer.str().empty())
 							contentBuffer << " ";
 						contentBuffer << mStream.get<float>();
 					}
+
 					current_node.append_child("row" + std::to_string(i)).set_value(contentBuffer.str());
 					contentBuffer.str(""); // clearing our buffer
 				}
 				break;
 			}
+
 			// not a matrix, building a plain string
-			for (size_t i=0; i<(var_size / sizeof(float)); ++i)
+			for (size_t i = 0; i < (var_size / sizeof(float)); ++i)
 			{
 				if (!contentBuffer.str().empty())
 					contentBuffer << " ";
 				contentBuffer << mStream.get<float>();
 			}
+
 			current_node.text().set(contentBuffer.str());
 			break;
 
@@ -142,7 +144,7 @@ namespace BWPack
 		case BW_Enc_blob:
 			mStream.getString(var_size); // TBD?
 			current_node.text().set("TYPE_ENCRYPTED_BLOB is (yet) unsupported!");
-			std::cerr <<"unsupported section TYPE_ENCRYPTED_BLOB!" << std::endl;
+			std::cerr << "unsupported section TYPE_ENCRYPTED_BLOB!" << std::endl;
 			break;
 
 		default:
@@ -158,10 +160,8 @@ namespace BWPack
 
 		std::vector<DataNode> children;
 		children.reserve(nChildren);
-		for (int i=0; i<nChildren; ++i)
-		{
+		for (int i = 0; i < nChildren; ++i)
 			children.push_back(mStream.get<DataNode>());
-		}
 
 		readData(ownData, parent_node, 0);
 
