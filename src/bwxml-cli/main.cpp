@@ -16,10 +16,14 @@ limitations under the License.
 */
 
 #include "args.h"
+#include "progress.h"
 #include "BWReader.h"
 #include "BWWriter.h"
 
+#include <iomanip>
 #include <filesystem>
+#include <format>
+#include <mutex>
 #include <thread>
 #include <vector>
 #include <algorithm>
@@ -69,9 +73,6 @@ int main(int argc, char* argv[])
 
 	CLIOptions options = SetCommandLineArgs(argc, argv);
 
-	std::string destdir = options.output;
-	destdir.append("/");
-
 	std::vector<std::filesystem::path>	paths, valid_paths;
 	std::cout << "Collecting files... " ;
 	try
@@ -80,7 +81,7 @@ int main(int argc, char* argv[])
 		{
 			std::filesystem::path current = std::filesystem::path(path);
 			if (!exists(current))
-				std::cout << "Path '" << path << "' is not found or not accessible, skipping" << std::endl;
+				std::cout << std::format("Path '{}' is not found or not accessible, skipping", path) << std::endl;
 			if (is_directory(current))
 				std::copy(
 					std::filesystem::recursive_directory_iterator(current, std::filesystem::directory_options::follow_directory_symlink),
@@ -90,13 +91,14 @@ int main(int argc, char* argv[])
 				paths.push_back(current);
 		}
 
-		std::cout << "filtering... ";
-
 		std::copy_if(paths.begin(), paths.end(), std::back_inserter(valid_paths), [](const std::filesystem::path& p) {
 			return is_regular_file(p);
 		});
 
-		std::cout << "done. \nFound " << valid_paths.size() << " file(s), processing to " << destdir << std::endl;
+		std::filesystem::path destdir = options.output;
+
+		size_t targets = valid_paths.size();
+		std::cout << std::format("Found {} file(s), processing to {}", targets, destdir.string()) << std::endl;
 
 		if (valid_paths.empty())
 		{
@@ -104,43 +106,50 @@ int main(int argc, char* argv[])
 			return 2;
 		}
 
-
 		std::string commonPrefix =	FindCommonPrefix(valid_paths);
 		if (commonPrefix.empty())
 			commonPrefix = std::filesystem::path(valid_paths[0]).parent_path().string();
 
-		std::cout << "Starting a pool with " << options.threads << " workers" << std::endl;
+		std::cout << std::format("Starting a pool with {} workers", options.threads) << std::endl << std::endl;
+		
+		std::atomic<size_t> current = 1;
+		std::mutex mtxCounter;
 
 		auto workerThread = [&](int num)
 		{
-			for (size_t i = num; i < valid_paths.size(); i += options.threads)
+			for (size_t i = num; i < targets; i += options.threads)
 			{
-				std::string rel_path = valid_paths.at(i).string().substr(commonPrefix.length());
+				int cliWidth = GetCLIWidth();
+
+				std::string filename = valid_paths.at(i).string().substr(commonPrefix.length());
+				std::filesystem::path target_path = std::filesystem::path(destdir / filename);
+
+				if (!exists(target_path.parent_path()))
+					create_directories(target_path.parent_path());
+
+				std::string strTargetPath = target_path.string();
+
 				if (options.verbose)
-					std::cout << rel_path << " : ";
-				std::string target_path = destdir + rel_path;
-
-				std::filesystem::path _target_path = std::filesystem::path(target_path);
-				_target_path = _target_path.parent_path();
-				if (!exists(_target_path))
-					create_directories(_target_path);
-
+				{
+					std::unique_lock<std::mutex> lockMtx(mtxCounter);
+					PrintProgress(current.load(), targets, cliWidth, target_path, options.doPack);
+					current++;
+					lockMtx.unlock();
+				}
+				
 				try
 				{
-					convert(valid_paths.at(i).string(), target_path, options.doPack);
+					convert(valid_paths.at(i).string(), strTargetPath, options.doPack);
 					if (options.selfTest)
-						convert(target_path, target_path+".test", !options.doPack);
-					std::cout << "+";
+						convert(strTargetPath, strTargetPath + ".test", !options.doPack);
 				}
 				catch (const std::exception& e)
 				{
 					if (options.verbose)
-						std::cout << "ERROR: " << e.what();
-					else
-						std::cout << "!";
+						std::cout << std::endl;
+					
+					std::cerr << "ERROR: " << e.what() << std::endl;
 				}
-				if (options.verbose)
-					std::cerr << std::endl;
 			}
 		};
 
