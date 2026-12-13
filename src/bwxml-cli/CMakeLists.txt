@@ -1,7 +1,8 @@
 include_directories(${args_SOURCE_DIR})
 
 add_executable(bwxml args.cpp
-                     main.cpp)
+                     main.cpp
+                     progress.cpp)
 
 set_target_properties(bwxml PROPERTIES CXX_STANDARD 20
                                        CXX_STANDARD_REQUIRED ON
