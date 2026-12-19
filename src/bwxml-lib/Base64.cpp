@@ -14,6 +14,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+#include <iostream>
+
 #include "Base64.h"
 
 #include <base64.hpp>
@@ -32,14 +34,33 @@ namespace B64
 
 	bool Is(const std::string& src)
 	{
+		size_t strsize = src.size();
+
+		if (src.empty() || (strsize % 4) != 0)
+			return false;
+
+		// The early hint of padding
+		if (src.back() == '=')
+		{
+			--strsize;
+			if (src[src.size() - 2] == '=')
+				--strsize;
+		}
+
+		for (size_t i = 0; i < strsize; ++i)
+		{
+			unsigned char needle = src[i];
+			if (base64::detail::decode_table_0[needle] >= base64::detail::bad_char)
+				return false;
+		}
+
 		try
 		{
-			std::string tmp = Decode(src);
-			bool ret = !Encode(tmp).compare(src);
-			return (ret);
+			return Encode(Decode(src)) == src;
 		}
-		catch (...)
+		catch (const std::exception& e)
 		{
+			std::cerr << e.what() << std::endl;
 			return false;
 		}
 	}
