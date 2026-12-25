@@ -28,12 +28,14 @@ namespace BWPack
 	using namespace BigWorld;
 	using namespace IO;
 
-	static std::string serializeF(const std::vector<double>& floatVals)
+	static std::string serializeF(const std::vector<float>& floatVals)
 	{
 		std::stringstream _ret;
 		StreamBufWriter ret(_ret.rdbuf());
-		std::for_each(floatVals.begin(), floatVals.end(), 
-			[&](float v){ ret.put<float>(static_cast<float>(v)); });
+
+		std::for_each(floatVals.begin(), floatVals.end(), [&](float v){
+			ret.put<float>(v);
+		});
 		return _ret.str();
 	}
 
@@ -77,8 +79,8 @@ namespace BWPack
 		if ((strVal.find('.') != std::string::npos)  
 			&& (strVal.find('f') == std::string::npos))
 		{
-			std::vector<double> values;
-			double tmp;
+			std::vector<float> values;
+			float tmp;
 			std::stringstream ss;
 
 			ss << strVal;
